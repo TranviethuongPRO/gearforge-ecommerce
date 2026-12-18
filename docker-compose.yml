@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: gearforge-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-gearforge}
+      POSTGRES_USER: ${POSTGRES_USER:-gearforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gearforge123}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - gearforge_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-gearforge} -d ${POSTGRES_DB:-gearforge}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: gearforge-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - gearforge_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  gearforge_pgdata:
+  gearforge_redisdata:
