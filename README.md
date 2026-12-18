@@ -1,5 +1,8 @@
 # GearForge — Tech & Gaming Gear E-Commerce
 
+[![CI](https://github.com/TranviethuongPRO/gearforge-ecommerce/actions/workflows/ci.yml/badge.svg)](https://github.com/TranviethuongPRO/gearforge-ecommerce/actions/workflows/ci.yml)
+[![CD](https://github.com/TranviethuongPRO/gearforge-ecommerce/actions/workflows/cd.yml/badge.svg)](https://github.com/TranviethuongPRO/gearforge-ecommerce/actions/workflows/cd.yml)
+
 Nền tảng thương mại điện tử chuyên thiết bị công nghệ & gaming gear (bàn phím cơ, chuột gaming, tai nghe, màn hình) xây dựng với **Spring Boot 3**, **PostgreSQL 16**, **Redis 7**, và **React + TypeScript + Tailwind CSS**.
 
 ## Yêu cầu hệ thống
@@ -82,3 +85,22 @@ npm run build
 cd backend
 mvn test
 ```
+
+## 6. CI/CD & Triển khai Production (GitHub Actions + GHCR)
+
+Dự án đã tích hợp sẵn pipeline CI/CD bằng **GitHub Actions**:
+
+- **CI (`.github/workflows/ci.yml`)** — tự động chạy trên mỗi `push` / `pull_request` vào nhánh `main`:
+  - `backend`: Build & chạy toàn bộ 49 unit/WebMvc tests (`mvn -B test`) + đóng gói JAR trên Java 21.
+  - `frontend`: `npm ci`, `npm run lint`, `tsc -b --noEmit`, `npm run build` và `npm audit --audit-level=high` trên Node 22.
+  - `docker-verify`: Xác minh build multi-stage `backend/Dockerfile` và `frontend/Dockerfile`.
+- **CD (`.github/workflows/cd.yml`)** — tự động đóng gói và đẩy Docker image lên **GitHub Container Registry (GHCR)** khi push vào `main` hoặc gắn tag `v*.*.*`:
+  - `ghcr.io/tranviethuongpro/gearforge-backend:latest` (và tag `sha-<commit>`, semver)
+  - `ghcr.io/tranviethuongpro/gearforge-frontend:latest`
+- **Dependabot (`.github/dependabot.yml`)**: Tự động kiểm tra cập nhật dependencies hàng tuần cho Maven, npm và GitHub Actions.
+
+### Chạy Production Stack với Docker Compose
+```bash
+docker compose -f docker-compose.prod.yml up -d
+```
+*(Yêu cầu cung cấp `POSTGRES_PASSWORD` và `JWT_SECRET` trong `.env`; muốn rollback phiên bản cũ chỉ cần đặt `IMAGE_TAG=sha-<commit>`.)*
